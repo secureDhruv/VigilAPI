@@ -1,0 +1,29 @@
+# Environment variables — never commit real keys
+.env
+.env.local
+
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+
+# Node / frontend
+node_modules/
+dist/
+build/
+.vite/
+
+# Database
+*.sqlite3
+*.db
+
+# Editor/OS junk
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
