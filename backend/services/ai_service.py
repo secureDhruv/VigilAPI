@@ -17,4 +17,4 @@ def explain_findings(path: str, method: str, findings: list) -> str:
         )
         return resp.text
     except Exception as e:
-        return f"AI explanation unavailable ({type(e).__name__}). Check GEMINI_API_KEY and GEMINI_MODEL in .env."
+        return f"AI explanation unavailable ({type(e).__name__}): {e}"
