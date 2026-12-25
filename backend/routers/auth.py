@@ -1,42 +1,72 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
-from database import SessionLocal
+
+from config import settings
+from dependencies import get_db, rate_limit_by_ip
 from models.user import User
-from services.auth_service import hash_password, verify_password, create_access_token, get_current_user
+from schemas.auth import (
+    CurrentUserResponse,
+    TokenResponse,
+    UserCreatedResponse,
+    UserLogin,
+    UserRegister,
+)
+from services.auth_service import (
+    DUMMY_PASSWORD_HASH,
+    create_access_token,
+    get_current_user,
+    hash_password,
+    verify_password,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+_auth_rate_limit = rate_limit_by_ip("auth", settings.rate_limit_auth_per_minute)
 
-class UserCreate(BaseModel):
-    email: str
-    password: str
 
-@router.post("/register")
-def register(user: UserCreate, db: Session = Depends(get_db)):
+@router.post(
+    "/register",
+    response_model=UserCreatedResponse,
+    status_code=201,
+    dependencies=[Depends(_auth_rate_limit)],
+)
+def register(user: UserRegister, db: Session = Depends(get_db)):
     existing = db.query(User).filter(User.email == user.email).first()
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
+
     new_user = User(email=user.email, hashed_password=hash_password(user.password))
     db.add(new_user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Email already registered")
+
     db.refresh(new_user)
-    return {"message": "User created", "id": new_user.id}
+    return UserCreatedResponse(message="User created", id=new_user.id)
 
-@router.post("/login")
-def login(user: UserCreate, db: Session = Depends(get_db)):
+
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    dependencies=[Depends(_auth_rate_limit)],
+)
+def login(user: UserLogin, db: Session = Depends(get_db)):
     db_user = db.query(User).filter(User.email == user.email).first()
-    if not db_user or not verify_password(user.password, db_user.hashed_password):
+    if not db_user:
+        # Equalize response timing to reduce user enumeration side channels
+        verify_password(user.password, DUMMY_PASSWORD_HASH)
         raise HTTPException(status_code=401, detail="Invalid credentials")
-    token = create_access_token({"sub": db_user.email})
-    return {"access_token": token, "token_type": "bearer"}
 
-@router.get("/me")
-def read_current_user(current_user: str = Depends(get_current_user)):
-    return {"email": current_user}
+    if not db_user.is_active or not verify_password(user.password, db_user.hashed_password):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+
+    token = create_access_token(subject=db_user.email)
+    return TokenResponse(access_token=token, token_type="bearer")
+
+
+@router.get("/me", response_model=CurrentUserResponse)
+def read_current_user(current_user: User = Depends(get_current_user)):
+    return CurrentUserResponse(id=current_user.id, email=current_user.email)
