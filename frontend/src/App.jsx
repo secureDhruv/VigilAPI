@@ -1,6 +1,15 @@
 import { useState } from 'react'
+import './App.css'
+import { CrtBackground } from './components/CrtBackground'
 
 const API_BASE = 'http://127.0.0.1:8000'
+
+function severityClass(sev) {
+  if (sev === 'high') return 'high'
+  if (sev === 'medium') return 'medium'
+  if (sev === 'low') return 'low'
+  return 'info'
+}
 
 function App() {
   const [token, setToken] = useState(null)
@@ -115,147 +124,145 @@ function App() {
 
   if (!token) {
     return (
-      <div style={{ maxWidth: 400, margin: '80px auto', fontFamily: 'sans-serif' }}>
-        <h1>VigilAPI</h1>
-        <form onSubmit={handleAuth}>
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            style={{ display: 'block', width: '100%', marginBottom: 8, padding: 8 }}
-          />
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            style={{ display: 'block', width: '100%', marginBottom: 8, padding: 8 }}
-          />
-          <button type="submit" style={{ width: '100%', padding: 8 }}>
-            {authMode === 'login' ? 'Log in' : 'Register'}
+      <>
+        <CrtBackground speed={1} opacity={0.35} />
+        <div className="auth-screen">
+          <h1>VIGILAPI</h1>
+          <form onSubmit={handleAuth}>
+            <input
+              type="email"
+              placeholder="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <input
+              type="password"
+              placeholder="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <button type="submit">
+              {authMode === 'login' ? '[ log in ]' : '[ register ]'}
+            </button>
+          </form>
+          <button
+            className="link-btn"
+            onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}
+            style={{ marginTop: 12 }}
+          >
+            {authMode === 'login' ? 'need an account? register' : 'have an account? log in'}
           </button>
-        </form>
-        <button
-          onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}
-          style={{ marginTop: 8, background: 'none', border: 'none', color: 'blue', cursor: 'pointer' }}
-        >
-          {authMode === 'login' ? 'Need an account? Register' : 'Have an account? Log in'}
-        </button>
-        {message && <p style={{ color: 'red' }}>{message}</p>}
-      </div>
+          {message && <p className="message" style={{ marginTop: 16 }}>{message}</p>}
+        </div>
+      </>
     )
   }
 
   return (
-    <div style={{ maxWidth: 900, margin: '40px auto', fontFamily: 'sans-serif' }}>
-      <h1>VigilAPI</h1>
-      {message && <p style={{ color: 'crimson' }}>{message}</p>}
+    <>
+      <CrtBackground speed={1} opacity={0.35} />
+      <div className="app">
+        <div className="brand">
+          <h1>VIGILAPI</h1>
+          <span className="tag">shadow api scanner</span>
+        </div>
+        <p className="subtitle">authorized-target heuristic security scanning</p>
 
-      <section style={{ marginBottom: 24 }}>
-        <h2>Import API spec</h2>
-        <input
-          value={specUrl}
-          onChange={(e) => setSpecUrl(e.target.value)}
-          style={{ width: '70%', padding: 8, marginRight: 8 }}
-        />
-        <button onClick={importSpec} disabled={loading}>Import spec</button>
-        <button onClick={loadEndpoints} disabled={loading} style={{ marginLeft: 8 }}>
-          Refresh inventory
-        </button>
-      </section>
+        {message && <div className="message">{message}</div>}
 
-      <section style={{ marginBottom: 24 }}>
-        <h2>Report observed endpoint</h2>
-        <input
-          placeholder="/pet/debug"
-          value={manualPath}
-          onChange={(e) => setManualPath(e.target.value)}
-          style={{ width: '40%', padding: 8, marginRight: 8 }}
-        />
-        <select
-          value={manualMethod}
-          onChange={(e) => setManualMethod(e.target.value)}
-          style={{ padding: 8, marginRight: 8 }}
-        >
-          <option>GET</option>
-          <option>POST</option>
-          <option>PUT</option>
-          <option>DELETE</option>
-          <option>PATCH</option>
-        </select>
-        <button onClick={reportObserved} disabled={loading}>Report</button>
-      </section>
+        <div className="grid-2">
+          <div className="panel">
+            <h2>Import spec</h2>
+            <div className="row">
+              <input
+                value={specUrl}
+                onChange={(e) => setSpecUrl(e.target.value)}
+                style={{ flex: 1, minWidth: 260 }}
+              />
+              <button onClick={importSpec} disabled={loading}>Import</button>
+              <button onClick={loadEndpoints} disabled={loading}>Refresh</button>
+            </div>
+          </div>
 
-      {endpoints.length > 0 && (
-        <section style={{ marginBottom: 24 }}>
-          <h2>Inventory ({endpoints.length})</h2>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ textAlign: 'left', borderBottom: '1px solid #ccc' }}>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Source</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {endpoints.map((ep) => (
-                <tr
-                  key={ep.id}
-                  style={{ background: ep.documented ? 'transparent' : '#ffe6e6' }}
-                >
-                  <td>{ep.method}</td>
-                  <td>{ep.path}</td>
-                  <td>{ep.source}</td>
-                  <td>{ep.documented ? 'Documented' : 'Shadow API'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
+          <div className="panel">
+            <h2>Report observed endpoint</h2>
+            <div className="row">
+              <input
+                placeholder="/pet/debug"
+                value={manualPath}
+                onChange={(e) => setManualPath(e.target.value)}
+                style={{ flex: 1, minWidth: 200 }}
+              />
+              <select value={manualMethod} onChange={(e) => setManualMethod(e.target.value)}>
+                <option>GET</option>
+                <option>POST</option>
+                <option>PUT</option>
+                <option>DELETE</option>
+                <option>PATCH</option>
+              </select>
+              <button onClick={reportObserved} disabled={loading}>Report</button>
+            </div>
+          </div>
+        </div>
 
-      <section style={{ marginBottom: 24 }}>
-        <h2>Run scan</h2>
-        <input
-          value={scanTarget}
-          onChange={(e) => setScanTarget(e.target.value)}
-          style={{ width: '70%', padding: 8, marginRight: 8 }}
-        />
-        <button onClick={runScan} disabled={loading}>Run scan</button>
-      </section>
+        {endpoints.length > 0 && (
+          <div className="panel">
+            <h2>Inventory — {endpoints.length} endpoints</h2>
+            <table>
+              <thead>
+                <tr><th>Method</th><th>Path</th><th>Source</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {endpoints.map((ep) => (
+                  <tr key={ep.id} className={ep.documented ? '' : 'shadow-row'}>
+                    <td>{ep.method}</td>
+                    <td>{ep.path}</td>
+                    <td>{ep.source}</td>
+                    <td>{ep.documented ? 'documented' : <span className="badge high">shadow</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-      {scanResult && (
-        <section>
-          <h2>Results — highest risk: {scanResult.highest_risk}</h2>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ textAlign: 'left', borderBottom: '1px solid #ccc' }}>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Risk</th>
-                <th>Severity</th>
-                <th>Issues</th>
-              </tr>
-            </thead>
-            <tbody>
-              {scanResult.results.map((r, i) => (
-                <tr key={i} style={{ borderBottom: '1px solid #eee' }}>
-                  <td>{r.method}</td>
-                  <td>{r.path}</td>
-                  <td>{r.risk_score}</td>
-                  <td>{r.severity}</td>
-                  <td>{r.issues.join('; ')}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-    </div>
+        <div className="panel">
+          <h2>Run scan</h2>
+          <div className="row">
+            <input
+              value={scanTarget}
+              onChange={(e) => setScanTarget(e.target.value)}
+              style={{ flex: 1, minWidth: 260 }}
+            />
+            <button onClick={runScan} disabled={loading}>Run scan</button>
+          </div>
+        </div>
+
+        {scanResult && (
+          <div className="panel">
+            <h2>Results — highest risk {scanResult.highest_risk}</h2>
+            <table>
+              <thead>
+                <tr><th>Method</th><th>Path</th><th>Risk</th><th>Severity</th><th>Issues</th></tr>
+              </thead>
+              <tbody>
+                {scanResult.results.map((r, i) => (
+                  <tr key={i}>
+                    <td>{r.method}</td>
+                    <td>{r.path}</td>
+                    <td className="risk-score">{r.risk_score}</td>
+                    <td><span className={`badge ${severityClass(r.severity)}`}>{r.severity}</span></td>
+                    <td className="issues-list">{r.issues.join('; ')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </>
   )
 }
 
