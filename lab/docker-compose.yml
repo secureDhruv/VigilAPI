@@ -1,0 +1,4 @@
+  lab:
+    build: ./lab
+    ports:
+      - "9000:9000"
