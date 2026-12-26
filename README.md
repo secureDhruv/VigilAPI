@@ -1,4 +1,4 @@
-﻿# VigilAPI
+# VigilAPI
 
 VigilAPI is a shadow API discovery and heuristic vulnerability scanner you run locally against your own APIs. It compares an OpenAPI/Swagger spec against endpoints you've actually observed, flags anything undocumented, and scores each known endpoint against the OWASP API Security Top 10.
 
@@ -175,6 +175,73 @@ If docker compose up fails with "port is already allocated" for 8000, 9000, or 5
 
 **Scanning your own locally-running project**
 The SSRF guard blocks requests to private/loopback IPs by default (ALLOW_PRIVATE_TARGETS=false), which includes most local development servers. To scan something running on your own machine, set ALLOW_PRIVATE_TARGETS=true in backend/.env and restart the backend. If the backend itself is running inside Docker and your target is running directly on your host machine (not in another container), use http://host.docker.internal:<port> instead of 127.0.0.1:<port> as the scan target - inside a container, 127.0.0.1 refers to the container itself, not your host.
+
+## Risk scoring
+
+Each known endpoint is probed safely (read-only, non-destructive) and scored against these heuristic checks:
+
+| Check | OWASP category | Weight |
+|---|---|---|
+| Endpoint not present in the OpenAPI spec (shadow) | API9:2023 Improper Inventory Management | +30 |
+| 2xx response returned without authentication headers | API2:2023 Broken Authentication | +25 |
+| Server error or stack trace / internal detail exposure | API8:2023 Security Misconfiguration | +25 |
+| Overly permissive CORS (`Access-Control-Allow-Origin: *`) | API8:2023 Security Misconfiguration | +20 |
+| Unencrypted HTTP instead of HTTPS | API8:2023 Security Misconfiguration | +10 |
+| Sensitive path reachable (debug/admin/internal/actuator/etc.) | API9:2023 Improper Inventory Management | +10 |
+| Missing `X-Content-Type-Options: nosniff` | API8:2023 Security Misconfiguration | +5 |
+| Missing `Strict-Transport-Security` (HTTPS endpoints only) | API8:2023 Security Misconfiguration | +5 |
+| No rate-limiting headers detected (`X-RateLimit-Limit`, `RateLimit-Limit`, `Retry-After`) | API4:2023 Unrestricted Resource Consumption | +5 |
+
+Score is capped at 100 and mapped to a severity band:
+
+| Score range | Severity |
+|---|---|
+| 80-100 | Critical |
+| 60-79 | High |
+| 35-59 | Medium |
+| 15-34 | Low |
+| 0-14 | Info |
+
+## How it works
+
+### Shadow endpoint detection flow
+
+```
+ You               Frontend              Backend                   Database
+  |                   |                     |                          |
+  |-- import spec --->|-- POST /discovery/scan-spec -->|                 |
+  |                   |                     |-- parse OpenAPI spec -->|  |
+  |                   |                     |-- store endpoints (documented=true)  |
+  |                   |<-- endpoint count --|                          |
+  |                   |                     |                          |
+  |-- report observed-->|-- POST /discovery/report-observed -->|        |
+  |   endpoint          |                   |-- already in spec? --|    |
+  |                   |                     |-- no -> store as shadow (documented=false)
+  |                   |<-- shadow: true ----|                          |
+  |                   |                     |                          |
+  |-- view inventory ->|-- GET /discovery/endpoints -->|                 |
+  |                   |<-- endpoints (shadow rows highlighted) --|       |
+```
+
+### Scan execution flow
+
+```
+ You           Backend                 SSRF guard              Target API
+  |              |                        |                        |
+  |-- run scan ->|                        |                        |
+  |  (base_url)  |-- for each known endpoint -->|                   |
+  |              |                        |-- resolve DNS, check IP|
+  |              |                        |-- private/loopback/   |
+  |              |                        |   metadata range?     |
+  |              |                        |   yes -> block         |
+  |              |                        |   no  -> allow         |
+  |              |<-- allowed target -----|                        |
+  |              |-- safe, read-only probe (GET or OPTIONS only) ------->|
+  |              |<------------------------ response (status, headers, body) --|
+  |              |-- run heuristic checks, sum weighted risk score --|
+  |              |-- cap at 100, map to severity band --|
+  |<-- results --|                        |                        |
+```
 
 ## License
 
