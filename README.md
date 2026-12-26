@@ -16,6 +16,7 @@ This is a defensive, self-hosted developer tool for testing systems you own or a
 - Replace manual testing or a real penetration test. Treat it as an early-warning pass, not a methodology.
 
 ## Architecture
+```
                      Browser
                         |
                         | HTTP
@@ -47,6 +48,7 @@ This is a defensive, self-hosted developer tool for testing systems you own or a
               Your target API
               (e.g. the included lab target
                on :9000, or your own project)
+```
 
 ## Security measures built into the backend
 
