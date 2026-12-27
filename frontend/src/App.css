@@ -226,3 +226,4 @@ tr.shadow-row {
     grid-template-columns: 1fr;
   }
 }
+.badge.critical { background: rgba(255, 92, 92, 0.3); color: #ffffff; border: 1px solid var(--danger); }

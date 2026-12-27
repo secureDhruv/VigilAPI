@@ -5,6 +5,7 @@ import { CrtBackground } from './components/CrtBackground'
 const API_BASE = 'http://127.0.0.1:8000'
 
 function severityClass(sev) {
+  if (sev === 'critical') return 'critical'
   if (sev === 'high') return 'high'
   if (sev === 'medium') return 'medium'
   if (sev === 'low') return 'low'
